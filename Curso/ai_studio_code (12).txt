@@ -1,0 +1,79 @@
+# Capítulo 6: Generador de Paredes *Aracne*, Altura de Capa Variable y Geometría Fina
+
+En el capítulo anterior aprendimos a alisar tapas planas y a tender puentes en el aire, pero existe un límite geométrico donde incluso una impresora perfectamente calibrada tropieza si el algoritmo del laminador es rígido: el mundo de las letras diminutas, los logotipos corporativos, las aletas delgadas y las cúpulas curvas. Durante décadas, los programas de laminado trataron el hilo de plástico como un ladrillo de anchura inmutable y las capas verticales como escalones de altura fija. En este sexto capítulo estudiaremos las dos herramientas geométricas adaptativas que rompen esa rigidez: el algoritmo **Aracne**, capaz de variar dinámicamente el grosor del cordón en tiempo real como un pincel caligráfico, y la **Altura de Capa Variable**, que refina las curvas suaves sin penalizar el tiempo total de impresión.
+
+## Sección 6.1: Generador de Paredes *Aracne* frente al Motor *Clásico*: Extrusión de Ancho Variable, Texto Diminuto y Geometría Fina
+
+### 1. Introducción e Historia Física del Concepto
+
+Durante más de treinta años desde la invención de la tecnología FDM, todos los laminadores del mercado trabajaron bajo una suposición geométrica heredada de las fresadoras CNC: que cada línea depositada debía tener exactamente la misma anchura fija (por ejemplo, `0.42 mm` para una boquilla de `0.40 mm`). Esa rigidez matemática engendraba lo que los investigadores bautizaron como el **"problema del ancho incómodo"** (*awkward width problem*). Si diseñabas una letra en relieve cuyo trazo medía `0.65 mm` de grosor, no cabían dos líneas de `0.42 mm` (`0.84 mm` en total) pero una sola línea dejaba un vacío considerable; como resultado, el laminador clásico dibujaba dos líneas apretadas deformando la letra, rellenaba el centro con micro-puntos erráticos llamados *gap fill* que sacudían violentamente el cabezal, o simplemente borraba por completo cualquier detalle inferior a `0.40 mm`.
+
+En 2020, el ingeniero de software de UltiMaker Tim Kuipers —junto con Eugeni L. Doubrovski, Jun Wu y Charlie C. L. Wang de la Universidad Tecnológica de Delft— publicó en la revista científica *Computer-Aided Design* un método revolucionario que bautizaron como **Aracne** (en alusión a la tejedora mitológica). Inspirado en el concepto geométrico del **eje medial** (*medial axis*), el algoritmo de Kuipers y su equipo demostró que una boquilla estándar de impresión 3D puede modular dinámicamente la anchura de su cordón durante el propio movimiento variando en tiempo real el flujo enviado al extrusor, exactamente igual que una pluma estilográfica de caligrafía varía el grosor de un trazo según la presión de la mano en lugar de rayar diez veces el papel con un rotulador de punta rígida. Liberado en abierto como *libArachne* en Cura 5.0 y adoptado rápidamente por PrusaSlicer, OrcaSlicer y Bambu Studio, las pruebas experimentales sobre impresoras modernas confirmaron que Aracne reduce el error dimensional medio en paredes delgadas entre 2.3 y 7 veces respecto al motor clásico.
+
+### 2. Fundamento Técnico y Explicación Paso a Paso
+
+Para comprender la diferencia práctica entre el **Generador Clásico (*Classic*)** y el **Generador Aracne (*Arachne*)**, basta observar cómo calcula las trayectorias cada algoritmo cuando se enfrenta a una pared delgada o a una letra fina.
+
+El motor **Clásico** funciona mediante desplazamiento hacia adentro de ancho fijo (*constant-width offsetting*): toma la silueta exterior de la rebanada y la encoge hacia el centro exactamente `0.42 mm` en cada vuelta. Si una pared mide `0.84 mm` de grosor exacto, caben dos trazos limpios; si mide `1.00 mm`, quedan `0.16 mm` vacíos en el centro que el programa intenta tapar con diminutos trazos en zigzag (*gap fill*) generando vibraciones y sobrepresiones; y si un trazo de texto mide `0.35 mm`, el motor clásico concluye que no cabe ni una sola línea de `0.42 mm` y hace desaparecer esa letra por completo en la Vista Previa (salvo que activemos *Detectar paredes finas*, que fuerza un trazo grueso de `0.42 mm` rompiendo la proporción original del texto).
+
+El motor **Aracne**, por el contrario, calcula primero el **eje medial** o esqueleto central de la figura —la línea imaginaria que discurre exactamente por la mitad entre ambas caras de la pared, como el nervio central de una hoja— y decide cuántas líneas paralelas hacen falta y qué anchura dinámica debe tener cada una en cada milímetro del recorrido. Si la letra mide `0.65 mm`, en lugar de dejar una ranura de `0.23 mm` vacía entre dos paredes o engordar la letra a `0.84 mm`, Aracne ordena al extrusor aumentar progresivamente el caudal mientras recorre el eje medial para depositar **un único cordón continuo de `0.65 mm` de ancho exacto**. Y si una cuña se estrecha desde `1.20 mm` hasta terminar en una punta fina de `0.25 mm`, Aracne comienza trazando dos paredes que se adelgazan gradualmente y, al alcanzar el umbral geométrico, las fusiona sin costuras en una sola línea variable hasta la punta.
+
+```svg
+<svg viewBox="0 0 540 160" width="540" height="160" xmlns="http://www.w3.org/2000/svg">
+  <rect width="540" height="160" fill="#0F172A" rx="8"/>
+  <text x="135" y="22" fill="#FCA5A5" font-size="10" font-family="monospace" text-anchor="middle">CLASICO (ANCHO FIJO 0.42 mm)</text>
+  <rect x="45" y="42" width="180" height="58" fill="#1E293B" stroke="#64748B"/>
+  <rect x="47" y="45" width="176" height="22" fill="#F97316" rx="4"/>
+  <rect x="47" y="75" width="176" height="22" fill="#F97316" rx="4"/>
+  <text x="135" y="74" fill="#FCA5A5" font-size="8.5" font-family="monospace" text-anchor="middle">HUECO / GAP FILL</text>
+  <text x="135" y="132" fill="#FCA5A5" font-size="9" font-family="sans-serif" text-anchor="middle">Trazo 0.65 mm: engorda o deja ranura</text>
+  <line x1="270" y1="15" x2="270" y2="148" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="405" y="22" fill="#34D399" font-size="10" font-family="monospace" text-anchor="middle">ARACNE (EJE MEDIAL DINAMICO)</text>
+  <rect x="315" y="42" width="180" height="58" fill="#1E293B" stroke="#10B981"/>
+  <rect x="317" y="45" width="176" height="52" fill="#F97316" rx="8"/>
+  <line x1="317" y1="71" x2="493" y2="71" stroke="#A7F3D0" stroke-dasharray="4 2"/>
+  <text x="405" y="132" fill="#A7F3D0" font-size="9" font-family="sans-serif" text-anchor="middle">Un solo hilo variable rellena 0.65 mm limpio</text>
+</svg>
+```
+
+Para gobernar este trazado adaptativo sin que genere artefactos inesperados, Bambu Studio nos entrega cuatro parámetros fundamentales bajo el algoritmo Aracne, todos expresados en porcentaje respecto al diámetro físico de la boquilla instalada (con un quinto interruptor exclusivo del motor Clásico):
+
+El primero es el **Ancho mínimo de pared** (*Minimum wall width*, por defecto `85 %` del diámetro de boquilla, equivalente a `0.34 mm` en una boquilla de `0.40 mm`). Define el grosor más fino al que permitimos que la boquilla estreche el chorro para dibujar un detalle delicado. Si estás imprimiendo un logotipo diminuto o texto de `6 mm` de altura cuyos trazos miden `0.22 mm`, con el `85 %` por defecto el laminador los ensanchará artificialmente a `0.34 mm` o los fusionará dejando las letras borrosas; bajarlo al **`50 % – 60 %`** (`0.20 – 0.24 mm`) permite rescatar la nitidez tipográfica.
+
+El segundo es el **Tamaño mínimo de característica** (*Minimum feature size*, por defecto `25 %` de la boquilla = `0.10 mm`). Es el filtro de corte inferior: cualquier detalle geométrico más delgado que ese umbral se descarta y desaparece por completo del G-Code porque resultaría físicamente inestable imprimirlo. Bajarlo del `25 %` al **`10 % – 15 %`** (evitando poner `0 %`, que en ciertas compilaciones desactiva la detección) rescata serigrafías, números pequeños y relieves muy sutiles que antes ni siquiera aparecían en la Vista Previa.
+
+El tercero es el **Ángulo umbral de transición** (*Wall transitioning threshold angle*, por defecto `10°`), junto con el **Conteo de distribución de pared** (*Wall distribution count*, por defecto `1`). Cuando dos paredes convergen formando una cuña afilada (como el diente de un engranaje o el vértice de una letra "A"), este ángulo determina cuándo Aracne debe fusionar dos líneas en una sola variable. Mantener `10°` es ideal para evitar cambios bruscos de grosor en paredes casi paralelas; sin embargo, en dientes de engranajes estrechos donde queda una rendija abierta en el centro del diente, elevar este ángulo umbral hacia `30° – 40°` y subir la distribución de pared a `2 – 3` reparte el ajuste de anchura suavemente entre varias paredes y sella por completo esas grietas internas.
+
+```svg
+<svg viewBox="0 0 540 160" width="540" height="160" xmlns="http://www.w3.org/2000/svg">
+  <rect width="540" height="160" fill="#0F172A" rx="8"/>
+  <text x="135" y="22" fill="#FBBF24" font-size="10" font-family="monospace" text-anchor="middle">TRANSICION BRUSCA / OMISION</text>
+  <polygon points="45,45 225,65 225,77 45,97" fill="#1E293B" stroke="#64748B"/>
+  <rect x="48" y="51" width="95" height="14" fill="#F97316" rx="3"/>
+  <rect x="48" y="77" width="95" height="14" fill="#F97316" rx="3"/>
+  <text x="190" y="74" fill="#FCA5A5" font-size="8.5" font-family="monospace" text-anchor="middle">Omitido</text>
+  <text x="135" y="132" fill="#FDE68A" font-size="9" font-family="sans-serif" text-anchor="middle">Feature size 25%: corta la punta fina</text>
+  <line x1="270" y1="15" x2="270" y2="148" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="405" y="22" fill="#34D399" font-size="10" font-family="monospace" text-anchor="middle">ARACNE AJUSTADO (55% / 12%)</text>
+  <polygon points="315,45 495,65 495,77 315,97" fill="#1E293B" stroke="#10B981"/>
+  <polygon points="318,49 415,58 492,67 492,75 415,84 318,93" fill="#F97316"/>
+  <text x="405" y="132" fill="#A7F3D0" font-size="9" font-family="sans-serif" text-anchor="middle">Fusion suave continua hasta el vertice</text>
+</svg>
+```
+
+El cuarto parámetro es **Detectar paredes finas** (*Detect thin walls*), que aparece desactivado en gris cuando usas Aracne porque solo pertenece al motor Clásico. Aun siendo Aracne superior en aproximadamente el noventa por ciento de las piezas, un buen ingeniero sabe **cuándo conviene volver temporalmente al motor Clásico**: en piezas mecánicas cilíndricas de pared fina y espesor constante —como tubos, roscas métricas de tolerancia estricta, fundas ajustadas o esquinas interiores muy afiladas—, las micro-variaciones dinámicas de flujo de Aracne provocadas por la aproximación poligonal de un archivo `.STL` pueden generar ligeras ondas verticales en la piel exterior. En esos casos puntuales, cambiar temporalmente a `Classic` garantiza una presión de extrusión rigurosamente constante en toda la circunferencia.
+
+| Criterio de Comparación | Motor Clásico (*Classic*) | Motor Aracne (*Arachne*) |
+| :--- | :--- | :--- |
+| **Lógica Geométrica** | Desplazamiento paralelo de ancho fijo (`0.42 mm`) | Eje medial adaptativo con anchura continua variable |
+| **Texto Fino y Logotipos (<0.8 mm)** | Omite trazos finos o los rellena con vibraciones (*gap fill*) | Adapta el grosor en una sola pasada nítida y rápida |
+| **Paredes de Grosor Arbitrario (ej. 1.0 mm)** | Deja huecos centrales o sobreextruye con *gap fill* | Cero huecos internos; rellena el grosor exacto sin vibrar |
+| **Tubos Finos, Roscas y Esquinas Interiores** | Uniformidad absoluta de caudal sin micro-ondas verticales | Puede introducir ligeras variaciones de anchura por malla `.STL` |
+
+### 3. Configuración en Bambu Studio
+
+El selector de generador se encuentra en `Proceso → Calidad → Generador de paredes` (*Wall generator*). Conviene comprobar siempre este desplegable según el perfil activo, ya que Bambu Studio ha alternado entre `Classic` y `Arachne` por defecto dependiendo de la versión y de la impresora elegida. Para auditar exactamente dónde ensancha o estrecha el hilo el algoritmo, disponemos en `Vista Previa → Esquema de color` de los mapas **Ancho de línea** (*Line Width*) y **Flujo** (*Flow*), donde cada variación dinámica queda dibujada al instante.
+
+En **PLA y PLA+** (el material ideal para carteles, llaveros, miniaturas y logotipos en relieve por su baja elasticidad en boquilla), mantenemos **`Wall generator = Arachne`**. Para piezas estándar dejamos `Minimum wall width = 85 %` y `Minimum feature size = 25 %`; en cuanto aparezcan letras pequeñas, circuitos o relieves sutiles, bajamos **`Minimum wall width` al `50 – 60 %`** (`0.20 – 0.24 mm` en boquilla de `0.40 mm`) y **`Minimum feature size` al `10 – 15 %`**. Si el modelo es una pieza mecánica cilíndrica o rosca de espesor constante y detectamos ondas en el mapa *Ancho de línea*, cambiamos ese objeto concreto a **`Classic`**.
+
+En **PETG estándar**, debido a su mayor viscosidad y a su comportamiento viscoelástico más lento al responder a cambios rápidos de caudal, Aracne funciona muy bien en textos y carcasas pero debemos evitar llevar los anchos mínimos a extremos demasiado delgados que reduzcan la cohe

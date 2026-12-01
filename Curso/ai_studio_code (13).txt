@@ -1,0 +1,88 @@
+## Sección 6.2: Altura de Capa Variable (*Adaptive Layer Height*) y Eliminación del Efecto Escalera sin Disparar los Tiempos
+
+### 1. Introducción e Historia Física del Concepto
+
+A mediados del siglo XIX, los matemáticos Carl Friedrich Gauss y Bernhard Riemann formalizaron el cálculo integral y la geometría diferencial demostrando cómo aproximar una curva continua mediante rectángulos discretos. En el análisis numérico moderno, ese principio dio origen a la **cuadratura adaptativa**: si necesitas calcular el área bajo una montaña con un error mínimo sin malgastar millones de cálculos, usas pasos anchos en las laderas rectas donde la pendiente apenas cambia y concentras pasos finísimos exclusivamente en las crestas donde la curvatura gira bruscamente.
+
+Durante años, la fabricación aditiva ignoró ese elegante ahorro matemático. Toda pieza impresa en 3D se rebanaba con un paso vertical constante de principio a fin, reproduciendo en el mundo plástico el mismo fenómeno que en gráficos digitales y procesamiento de señales se conoce como ***aliasing* o efecto escalera** (*stair-stepping*). Cualquiera que haya mirado un mapa topográfico de curvas de nivel o haya impreso un casco, una cúpula o una esfera a `0.20 mm` conoce perfectamente ese defecto: mientras las paredes casi verticales del ecuador de la esfera lucen perfectamente lisas, al acercarse al polo superior aparecen unos anillos concéntricos toscos y escalonados. Hasta la llegada de la **Altura de Capa Variable** (*Adaptive Layer Height*) en PrusaSlicer y Bambu Studio, el usuario estaba atrapado en un dilema frustrante: imprimir toda la esfera a `0.08 mm` para borrar la escalera de la cima multiplicaba el tiempo total de impresión por `2.5` o `3` de forma absurda en las paredes verticales inferiores. La herramienta adaptativa aplica directamente el cálculo diferencial de pendiente para combinar lo mejor de ambos mundos en un solo archivo G-Code.
+
+### 2. Fundamento Técnico y Explicación Paso a Paso
+
+Para entender por qué una altura de capa constante de `0.20 mm` pasa inadvertida en una pared vertical y se vuelve intolerable en la coronilla de una cúpula, basta observar la trigonometría elemental de dos rebanadas consecutivas separadas verticalmente una altura `h`. Cuando la pared sube en vertical (`90°` respecto a la cama), el escalón lateral horizontal entre capa y capa es nulo (`0 mm`), de modo que incluso una capa gruesa de `0.24 mm` queda alineada al ras. Sin embargo, cuando una cúpula se aplana acercándose a la horizontal con un ángulo suave $\alpha$ (por ejemplo `10°` respecto al suelo), el desplazamiento horizontal necesario para seguir la curva se calcula como $\Delta x = h / \tan(\alpha)$. A `10°` de inclinación con una altura de capa fija de `0.20 mm`, el laminador se ve obligado a retraer cada anillo horizontalmente más de **`1.13 mm`** hacia adentro respecto al anillo inferior —casi tres veces el ancho de la boquilla—, dejando al descubierto unos escalones anchos y toscos imposibles de disimular. Si en esa zona superior reducimos `h` a `0.08 mm`, el escalón lateral cae a `0.45 mm` y la superficie vuelve a percibirse continua al ojo y al tacto.
+
+```svg
+<svg viewBox="0 0 540 165" width="540" height="165" xmlns="http://www.w3.org/2000/svg">
+  <rect width="540" height="165" fill="#0F172A" rx="8"/>
+  <text x="135" y="22" fill="#FCA5A5" font-size="10" font-family="monospace" text-anchor="middle">CAPA FIJA 0.20 mm (ESCALERA)</text>
+  <path d="M35 125 Q35 42 225 42" fill="none" stroke="#64748B" stroke-dasharray="4 3" stroke-width="1.5"/>
+  <rect x="35" y="103" width="22" height="22" fill="#F97316"/><rect x="44" y="81" width="34" height="22" fill="#F97316"/>
+  <rect x="64" y="59" width="60" height="22" fill="#EF4444"/><rect x="115" y="37" width="110" height="22" fill="#EF4444"/>
+  <text x="135" y="146" fill="#FCA5A5" font-size="9" font-family="sans-serif" text-anchor="middle">En pendiente suave los escalones miden mm</text>
+  <line x1="270" y1="15" x2="270" y2="152" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="405" y="22" fill="#34D399" font-size="10" font-family="monospace" text-anchor="middle">CAPA VARIABLE (0.24 -> 0.08 mm)</text>
+  <path d="M305 125 Q305 42 495 42" fill="none" stroke="#64748B" stroke-dasharray="4 3" stroke-width="1.5"/>
+  <rect x="305" y="99" width="24" height="26" fill="#F97316"/><rect x="315" y="77" width="34" height="22" fill="#F59E0B"/>
+  <rect x="336" y="61" width="42" height="16" fill="#10B981"/><rect x="368" y="49" width="52" height="12" fill="#34D399"/>
+  <rect x="410" y="40" width="85" height="9" fill="#34D399"/>
+  <text x="405" y="146" fill="#A7F3D0" font-size="9" font-family="sans-serif" text-anchor="middle">Base rapida + cima curva ultrafina</text>
+</svg>
+```
+
+Al activar **Altura de capa variable** en Bambu Studio sobre una boquilla estándar de `0.40 mm`, el software oscila automáticamente dentro de los límites físicos seguros de la boquilla: el suelo mínimo práctico es **`0.08 mm`** (`20 %` del diámetro del orificio; bajar de ahí compromete la precisión del paso del motor y el aplastamiento del hilo) y el techo máximo práctico es **`0.28 mm`** (`70 %` del diámetro; superar el `75–80 %` impide aplastar correctamente un cordón contra el de abajo debilitando la pieza). La primera capa (`Z = 0.20 mm`) permanece protegida para garantizar el agarre a la placa PEI.
+
+El algoritmo opera mediante dos deslizadores y dos botones que actúan como un pincel matemático. El primer deslizador, **Calidad / Velocidad** (*Quality / Speed*, en una escala de `0.00` a `1.00`), define cuánto priorizamos la resolución en curvas frente al ahorro de tiempo: moverlo hacia la izquierda (`0.10 – 0.20`) obliga al laminador a bajar agresivamente hasta `0.08 mm` ante cualquier curvatura suave, mientras que `0.50` ofrece un compromiso equilibrado. Tras pulsar **Adaptativo** (*Adaptive*), el programa analiza toda la derivada de la malla y genera la curva inicial de alturas.
+
+Sin embargo, el paso más importante —y el que la mayoría olvida— consiste en configurar el segundo deslizador, **Radio** (*Radius*, recomendable entre **`5` y `8 mm`**), y pulsar el botón **Suavizar** (*Smooth*) **dos o tres veces consecutivas**. ¿Por qué es físicamente obligatorio suavizar? Porque si una capa pasa bruscamente de `0.24 mm` abajo a `0.08 mm` arriba en un solo escalón, la demanda de caudal volumétrico (`Ancho × Altura × Velocidad`) **se divide por tres en una milésima de segundo**. En el punto exacto de ese salto brusco aparecen dos problemas: primero, la costura de transición y el cambio de grosor dibujan una raya horizontal fea alrededor de toda la pieza; segundo, en polímeros brillantes o **PLA Silk (seda)**, triplicar el tiempo de residencia en el *hotend* al bajar el caudal a un tercio provoca un cambio radical de brillo superficial (banda mate abajo frente a banda muy brillante arriba). Suavizar varias veces difumina esa transición a lo largo de decenas de capas graduales, borrando cualquier cicatriz óptica.
+
+```svg
+<svg viewBox="0 0 540 160" width="540" height="160" xmlns="http://www.w3.org/2000/svg">
+  <rect width="540" height="160" fill="#0F172A" rx="8"/>
+  <text x="135" y="22" fill="#FCA5A5" font-size="10" font-family="monospace" text-anchor="middle">SIN SMOOTH (SALTO BRUSCO)</text>
+  <rect x="55" y="80" width="160" height="40" fill="#EF4444"/><rect x="55" y="40" width="160" height="40" fill="#10B981"/>
+  <line x1="40" y1="80" x2="230" y2="80" stroke="#FFFFFF" stroke-dasharray="3 2"/>
+  <text x="135" y="64" fill="#052E16" font-size="9" font-family="monospace" text-anchor="middle">0.08 mm (Caudal 1/3)</text>
+  <text x="135" y="104" fill="#FFFFFF" font-size="9" font-family="monospace" text-anchor="middle">0.24 mm (Caudal 3x)</text>
+  <text x="135" y="142" fill="#FCA5A5" font-size="8.5" font-family="sans-serif" text-anchor="middle">Anillo horizontal y banda de brillo Silk</text>
+  <line x1="270" y1="15" x2="270" y2="148" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="405" y="22" fill="#34D399" font-size="10" font-family="monospace" text-anchor="middle">SMOOTH x3 + RADIUS 6</text>
+  <rect x="325" y="100" width="160" height="20" fill="#EF4444"/><rect x="325" y="80" width="160" height="20" fill="#F59E0B"/>
+  <rect x="325" y="60" width="160" height="20" fill="#34D399"/><rect x="325" y="40" width="160" height="20" fill="#10B981"/>
+  <text x="405" y="142" fill="#A7F3D0" font-size="8.5" font-family="sans-serif" text-anchor="middle">Gradiente suave (+ Vel. 60 mm/s en Silk)</text>
+</svg>
+```
+
+Adicionalmente, Bambu Studio permite realizar **edición manual quirúrgica** sobre la barra vertical graduada que aparece en el lado derecho del área gráfica al activar esta herramienta: arrastrando el **clic izquierdo** pintamos franjas de **verde** (reduciendo localmente la altura hacia `0.08 mm` para dar máxima definición a un rostro, una rosca o una cúpula aunque la pendiente no sea horizontal), mientras que arrastrando el **clic derecho** pintamos franjas de **naranja/rojo** (aumentando hacia `0.24 – 0.28 mm` en bases rectas sin detalle para recortar minutos valiosos de impresión).
+
+### 3. Configuración en Bambu Studio
+
+A diferencia de los parámetros de proceso convencionales en el panel izquierdo, la **Altura de capa variable** es una herramienta geométrica por objeto situada en la barra de herramientas superior de la pestaña **Preparar** (*Prepare*): tras hacer clic sobre el objeto que deseamos optimizar, pulsamos el icono **Altura de capa variable** (*Variable layer height*, representado por líneas horizontales de distinto grosor). Es importante saber que sus límites mínimo y máximo dependen de los límites de altura configurados en el perfil de **Impresora → Extrusor** (típicamente `0.08 mm` a `0.28 mm` en boquilla `0.40 mm`), y recordar que nunca debe combinarse sobre curvas adaptativas el modo de planchado `All top surfaces`, ya que intentaría planchar escalones intermedios curvos dejando rayas.
+
+En **PLA y PLA+ estándar**, el comportamiento frente a capas ultrafinas es sobresaliente: ajustamos `Quality / Speed` en **`0.10 – 0.20`** (`0.15` óptimo para cúpulas comerciales), fijamos `Radius` entre **`5` y `8`**, pulsamos **Adaptive** y luego **Smooth** **2 o 3 veces**. Si imprimimos en **PLA Silk (seda)** o filamentos con brillo metálico muy acusado, para neutralizar el cambio de reflectancia entre zonas de `0.24 mm` y `0.08 mm` debemos además abrir `Proceso → Velocidad → Pared exterior` y limitarla uniformemente a **`50 – 60 mm/s`** (o bien renunciar a la capa variable y usar una altura fija de `0.12 – 0.16 mm` si la uniformidad óptica manda sobre el tiempo).
+
+En **PETG estándar**, el algoritmo adaptativo funciona muy bien para suavizar carcasas curvas manteniendo la velocidad de los flancos verticales, aunque exige dos precauciones físicas. Primero, debemos vigilar en `Impresora → Extrusor → Altura mínima de capa` (o mediante edición manual verde) que el mínimo no baje excesivamente hacia `0.08 mm` si nuestra bobina no está secada y calibrada a la perfección: en PETG pegajoso, capas ultrafinas de `0.08 mm` tienden a dejar micro-virutas arrastradas por la boquilla, por lo que un rango de **`0.10 – 0.24 mm`** con `Quality / Speed = 0.20 – 0.30` y `Radius = 6` resulta mucho más limpio. Segundo, al generar zonas gruesas de `0.24 – 0.28 mm` en la base, debemos auditar el mapa de calor **Flujo (*Flow*)** en Vista Previa para garantizar que el techo volumétrico del PETG (`10 – 13 mm³/s`) frena el cabezal sin provocar subextrusión.
+
+En **TPU 95A**, la Altura de Capa Variable debe emplearse **con extrema moderación o evitarse en piezas críticas**. Como vimos en el Capítulo 4, el TPU presenta una histéresis elástica enorme (*Factor K* alto) dentro del extrusor; si la demanda de caudal oscila bruscamente por un factor de 3× entre capas de `0.24 mm` y capas de `0.08 mm`, la presión interna del elastómero tarda varias líneas en estabilizarse provocando abultamientos y variaciones de grosor visibles. Si necesitas suavizar una pieza curva de TPU 95A, opta preferiblemente por una altura fija intermedia (`0.14 – 0.16 mm`) o usa altura variable muy suave (`0.12 – 0.20 mm` con `Quality / Speed = 0.35`, `Radius = 8` y `Smooth × 3`) manteniendo todas las velocidades estrictamente constantes a **`30 mm/s`**.
+
+| Parámetro de Capa Variable (Boquilla 0.40 mm) | PLA / PLA+ (Estándar / Silk) | PETG Estándar | TPU 95A (Flexible) |
+| :--- | :--- | :--- | :--- |
+| **Uso Recomendado** | Excelente (máximo ahorro de tiempo) | Bueno (cuidar flujo máximo en base) | Solo suave (preferible capa fija 0.16 mm) |
+| **Rango Práctico de Capas** | `0.08 – 0.24 mm` (hasta `0.28 mm`) | `0.10 – 0.24 mm` | `0.12 – 0.20 mm` |
+| **Deslizador Quality / Speed** | `0.10 – 0.20` (`0.15` ideal) | `0.20 – 0.30` | `0.35 – 0.45` (suave) |
+| **Radio / Veces Smooth** | Radius `5 – 8` / `Smooth` × 3 | Radius `6 – 8` / `Smooth` × 3 | Radius `8` / `Smooth` × 3–4 |
+| **Precaución Crítica** | En **PLA Silk**: limitar *Outer wall* a `50–60 mm/s` | Verificar mapa *Flow* (≤12 mm³/s) en zonas `0.24+` | Mantener velocidad fija a `30 mm/s` |
+
+### 4. Estudio de Casos Forenses (3 Errores Reales de Taller)
+
+**Caso 01: Una banda horizontal brillante o mate en mitad de una esfera o casco de PLA Silk tras usar capa variable (Caída brusca de caudal volumétrico).** El alumno activa Altura de Capa Variable sobre una cúpula brillante de PLA Silk buscando ahorrar dos horas de impresión. Al retirar la pieza de la placa PEI, los escalones de la cima han desaparecido por completo, pero exactamente en la zona media donde empieza la curvatura aparece una franja ancha con un cambio notorio de brillo satinado respecto a la parte inferior. Físicamente, al pasar la altura de capa de `0.24 mm` abajo a `0.08 mm` arriba manteniendo la misma velocidad lineal de pared exterior (`180 mm/s`), el caudal volumétrico cayó a una tercera parte y el polímero Silk pasó el triple de tiempo calentándose en el *hotend*, cambiando drásticamente su reflectancia superficial. Se soluciona suavizando con `Smooth × 3` y limitando `Proceso → Velocidad → Pared exterior` a un valor lento constante (`50 – 60 mm/s`) en toda la pieza, o bien imprimiendo el PLA Silk a altura de capa fija cuando la uniformidad estética sea prioritaria.
+
+**Caso 02: Una cicatriz escalonada brusca justo donde arranca el refinamiento de la cúpula (Olvidar el botón *Smooth*).** Un usuario selecciona su modelo, mueve el deslizador `Quality / Speed` a `0.10`, pulsa únicamente **Adaptive** y cierra la ventana para laminar. En la pieza real, el cuerpo inferior vertical y la coronilla superior son suaves, pero justo en la frontera donde empieza la curva aparece un surco o anillo horizontal muy marcado rodeando todo el perímetro. Al inspeccionar la pieza en `Vista Previa → Altura de capa`, comprueba un corte seco del rojo (`0.24 mm`) directamente al verde (`0.08 mm`) en dos capas contiguas, generando un escalón mecánico y un tirón brusco de presión en el extrusor. La corrección es siempre pulsar `Radius = 6 – 8` y hacer clic en **`Smooth`** entre **dos y tres veces** hasta observar en el gráfico lateral de la herramienta una curva continua en forma de "S" suave sin quiebros en ángulo recto.
+
+**Caso 03: Pequeños grumos arrastrados en la coronilla en PETG o textura irregular en TPU (Forzar `0.08 mm` en materiales viscosos o elásticos).** Al aplicar el ajuste agresivo de PLA (`Quality = 0.05`, bajando a `0.08 mm`) sobre una carcasa curva de PETG o una junta redondeada de TPU 95A, la parte alta queda manchada de pequeños pelotones de plástico quemado o micro-ondas de sobreextrusión. Físicamente, el PETG pegajoso y el TPU compresible no toleran bien los pasos de apenas `0.08 mm` sobre una boquilla ancha de `0.40 mm` porque la mínima variación de presión hace que el metal plano de la punta arrastre material blando de la capa anterior. La solución consiste en limitar la altura mínima del extrusor a `0.10 – 0.12 mm` en PETG (pintando manualmente o subiendo *Quality* a `0.25`) y trabajar en TPU 95A a altura fija (`0.16 mm`) o con variaciones suaves nunca inferiores a `0.12 mm` a `30 mm/s` constantes.
+
+### 5. Práctica Guiada de Laboratorio
+
+En este laboratorio cuantificarás el ahorro real de tiempo y verificarás la eliminación matemática del efecto escalera comparando mapas de calor en Bambu Studio sin gastar filamento. Abre un proyecto nuevo, haz clic derecho sobre la cama e inserta una primitiva **Esfera** escalada a `50 × 50 × 50 mm`. Selecciona la herramienta **Cortar (`C`)** en la barra superior, sitúa el plano de corte exactamente en `Z = 25.00 mm` dejando marcada solo la casilla `Conservar parte superior` y ejecuta el corte para dejar apoyada sobre la cama una semiesfera perfecta de `25 mm` de radio.
+
+Pulsa primero **Laminar placa** con un perfil estándar fijo de `0.20 mm` (por ejemplo `0.20mm Standard @BBL`) y anota el tiempo total estimado de impresión en el cuadro de resumen superior derecho. Haz zoom sobre los últimos `5 mm` de la cima en `Vista Previa → Tipo de línea` para observar con claridad los anillos escalonados concéntricos provocados por $\Delta x = h / \tan(\alpha)$. Si quieres comparar, cambia al perfil fijo `0.08mm Extra Fine`, vuelve a laminar y anota cuánto se dispara el tiempo total (normalmente más del doble o triple).
+
+Vuelve al perfil estándar de `0.20 mm`, regresa a la pestaña **Preparar**, haz clic sobre la semiesfera y abre en la barra superior el icono **Altura de capa variable**. Ajusta `Quality / Speed` en **`0.15`**, fija `Radius` en **`6`**, pulsa **`Adaptive`** y a continuación pulsa **`Smooth`** **tres veces** observando cómo la gráfica derecha suaviza la curva de transición. Vuelve 

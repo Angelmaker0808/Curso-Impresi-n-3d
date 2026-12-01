@@ -1,0 +1,71 @@
+## Sección 5.2: Puentes Perfectos en el Aire (*Bridging*) y Dominio de Voladizos (*Overhangs*) sin Deformación ni *Curling*
+
+### 1. Introducción e Historia Física del Concepto
+
+En 1638, mientras permanecía bajo arresto domiciliario en Arcetri, Galileo Galilei publicó sus *Discorsi e dimostrazioni matematiche intorno a due nuove scienze*, fundando la ciencia de la resistencia de materiales al analizar por qué una viga empotrada en un muro (*cantilever* o voladizo) acaba doblándose y quebrándose bajo su propio peso cuando sobresale demasiado lejos en el vacío. Dos siglos después, al diseñar el puente colgante de Brooklyn en 1883, John Augustus Roebling demostró cómo cruzar grandes abismos sin columnas intermedias aprovechando una ley elemental de la estática: en lugar de intentar que un bloque rígido resista la flexión por compresión bruta, tendió cables de acero sometidos a pura **tracción axial** entre dos pilares anclados en tierra firme.
+
+Curiosamente, cuando la boquilla de una impresora 3D abandona el borde sólido de una pared para avanzar por el aire, reproduce en milímetros esos mismos dos problemas históricos de la ingeniería estructural y añade un tercero de origen termodinámico descubierto en 1759 por el relojero John Harrison para sus cronómetros marinos: la **tira bimetálica**. Harrison observó que cuando dos láminas unidas entre sí se enfrían o dilatan a ritmos distintos, todo el conjunto se arquea inevitablemente hacia el lado que más se contrae. Ese idéntico fenómeno ocurre en los bordes inclinados de plástico caliente: mientras la mitad apoyada del cordón disipa calor rápido, la mitad suspendida en el aire se contrae más tarde tirando de la punta hacia arriba. Dominar puentes y voladizos sin soportes consiste, por tanto, en aplicar la tracción axial de Roebling sobre los vanos horizontales y neutralizar la flexión térmica de Harrison en las pendientes inclinadas.
+
+### 2. Fundamento Técnico y Explicación Paso a Paso
+
+Aunque a simple vista parezcan similares porque ambos imprimen sobre el vacío sin andamios debajo, un **Puente** (*Bridge*) y un **Voladizo** (*Overhang*) obedecen a mecánicas opuestas y requieren ajustes distintos en el laminador.
+
+Un **Puente** ocurre cada vez que la boquilla traza un tramo horizontal recto en el aire conectando dos paredes o pilares separados, como el dintel de una puerta o el techo interior de una ranura rectangular. En el modo *Tipo de línea* de la Vista Previa aparece dibujado en **azul cobalto**. Aquí existe uno de los mitos más dañinos entre principiantes: pensar que, como el hilo cruza el vacío, conviene subir el flujo del puente al `120 %` para hacer un cordón más grueso y fuerte. Físicamente ocurre justo lo contrario: cuanto más plástico sale por la boquilla mientras cruza el aire, mayor es la masa lineal suspendida, de modo que la gravedad vence antes al polímero líquido y lo arrastra hacia abajo formando una panza colgante.
+
+Un puente perfecto funciona exactamente igual que **tensar una cuerda de guitarra entre dos clavijas** a través de tres fases sincronizadas en el G-Code. Primero exige un **anclaje firme**, comenzando sobre relleno sólido o pared en el pilar de origen para fijar el extremo. Segundo aplica un **estiramiento bajo tensión**: mientras cruza el abismo, el **flujo de puente** (*Bridge flow*) debe mantenerse ligeramente por debajo del `100 %` (típicamente entre `0.85` y `0.95`). Al expulsar algo menos de volumen del que recorre el cabezal en el espacio, el movimiento lineal estira el hilo viscoso recién salido como una banda elástica tensa, adelgazándolo ligeramente y manteniéndolo recto sin combarse. Tercero requiere **velocidad equilibrada y congelación instantánea**: si cruza demasiado rápido (`200 mm/s`), el hilo estirado se desgarra en el aire o no llega a soldarse en el pilar de destino; si avanza demasiado lento (`10 mm/s`), el calor radiante de la punta metálica que viaja pegada detrás ablanda el hilo ya tendido y lo hunde. A una velocidad intermedia (`35 – 50 mm/s` en PLA) y con el ventilador de capa forzado al máximo (`100 %` en PLA), el polímero solidifica en pleno vuelo conservando la tensión rectilínea. Adicionalmente, Bambu Studio ofrece la casilla **Puentes gruesos** (*Thick bridges*, desactivada por defecto en perfiles estándar): al activarla, en lugar de extruir un hilo achatado a la altura de capa normal (`0.20 mm`), extruye un cordón cilíndrico grueso igual al diámetro completo de la boquilla (`0.40 mm`), capaz de soportar mayor carga estructural o cubrir vanos extremos a cambio de dejar una cara inferior más rugosa y redondeada.
+
+```svg
+<svg viewBox="0 0 540 160" width="540" height="160" xmlns="http://www.w3.org/2000/svg">
+  <rect width="540" height="160" fill="#0F172A" rx="8"/>
+  <text x="135" y="22" fill="#FCA5A5" font-size="10" font-family="monospace" text-anchor="middle">FLUJO 120%: PESA Y COMBA</text>
+  <rect x="35" y="55" width="32" height="70" fill="#64748B"/><rect x="203" y="55" width="32" height="70" fill="#64748B"/>
+  <path d="M55 58 Q135 112 215 58" fill="none" stroke="#EF4444" stroke-width="6"/>
+  <text x="135" y="142" fill="#FCA5A5" font-size="9" font-family="sans-serif" text-anchor="middle">Mas plastico = mas peso antes de enfriar</text>
+  <line x1="270" y1="15" x2="270" y2="148" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="405" y="22" fill="#34D399" font-size="10" font-family="monospace" text-anchor="middle">FLUJO 0.88 + FAN 100%: TENSADO</text>
+  <rect x="305" y="55" width="32" height="70" fill="#64748B"/><rect x="473" y="55" width="32" height="70" fill="#64748B"/>
+  <line x1="322" y1="58" x2="488" y2="58" stroke="#3B82F6" stroke-width="4.5"/>
+  <text x="405" y="84" fill="#93C5FD" font-size="8.5" font-family="monospace" text-anchor="middle">Anclaje -> Estira (40 mm/s) -> Congela</text>
+  <text x="405" y="142" fill="#A7F3D0" font-size="9" font-family="sans-serif" text-anchor="middle">Hilo tenso como cuerda de guitarra</text>
+</svg>
+```
+
+Por su parte, un **Voladizo** (*Overhang*) no tiene un segundo pilar al otro lado donde tensarse: es una pared inclinada hacia afuera donde cada capa nueva se desplaza lateralmente sobresaliendo parcialmente sobre el aire respecto a la capa inferior. Hasta unos `45°` respecto a la vertical, la mayoría del hilo sigue apoyada debajo y cualquier impresora calibrada lo resuelve sin problema; entre `50°` y `75°` comienza el verdadero reto térmico.
+
+Contrariamente a lo que cualquiera esperaría, el fallo más destructivo en un voladizo pronunciado no es que el borde caiga hacia abajo por gravedad, sino que **se curve hacia arriba (*curling*)** hasta sobresalir por encima del plano de impresión, golpeando a la boquilla en la pasada siguiente y arrancando la pieza entera de la cama. La explicación física reproduce exactamente el principio de la tira bimetálica: la mitad interior del cordón se posa sobre plástico sólido ya frío que absorbe su calor rápidamente por conducción, mientras la mitad exterior queda suspendida en el aire (un excelente aislante térmico) enfriándose y contrayéndose más tarde. Al contraerse longitudinalmente la parte superior e interna más rápido que la cara inferior expuesta, los bordes y esquinas inclinadas se enrollan hacia arriba como la pala de un esquí.
+
+Para dominar esos bordes sin recurrir a andamios de soporte, Bambu Studio emplea el sistema de **Desaceleración Progresiva para Voladizos** (*Slow down for overhangs*, activo siempre que esté marcada la casilla *Detect overhang walls*). Es fundamental comprender un matiz técnico que distingue a Bambu Studio y OrcaSlicer: el laminador no clasifica los voladizos por su ángulo geométrico abstracto, sino calculando exactamente **qué porcentaje del ancho real de la línea queda volando sin apoyo debajo**, dividiéndolos en cuatro escalones porcentuales progresivos (donde el `100 %` equivale a un ángulo horizontal de `90°`). A medida que aumenta la proporción sin apoyo, el G-Code reduce escalonadamente la velocidad de pared y aumenta la ventilación —aplicando además la función *Smooth speed discontinuity area* para suavizar la transición de presión y evitar marcas bruscas en la pared exterior—.
+
+```svg
+<svg viewBox="0 0 540 165" width="540" height="165" xmlns="http://www.w3.org/2000/svg">
+  <rect width="540" height="165" fill="#0F172A" rx="8"/>
+  <text x="135" y="22" fill="#FCA5A5" font-size="10" font-family="monospace" text-anchor="middle">CURLING (CONTRACCION DESIGUAL)</text>
+  <rect x="45" y="95" width="90" height="22" fill="#475569"/>
+  <path d="M55 95 L135 95 Q172 95 190 74 L175 68 Q158 84 135 84 L55 84 Z" fill="#EF4444"/>
+  <text x="135" y="138" fill="#FCA5A5" font-size="8.5" font-family="sans-serif" text-anchor="middle">Borde exterior enfria lento y se riza arriba</text>
+  <line x1="270" y1="15" x2="270" y2="150" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="405" y="22" fill="#34D399" font-size="10" font-family="monospace" text-anchor="middle">CAPA FINA (0.12) + ANCHO 0.48 mm</text>
+  <rect x="315" y="102" width="85" height="12" fill="#059669" rx="3"/>
+  <rect x="330" y="90" width="85" height="12" fill="#10B981" rx="3"/>
+  <rect x="345" y="78" width="85" height="12" fill="#34D399" rx="3"/>
+  <rect x="360" y="66" width="85" height="12" fill="#3B82F6" rx="3"/>
+  <text x="405" y="138" fill="#A7F3D0" font-size="8.5" font-family="sans-serif" text-anchor="middle">Mayor porcentaje de hilo apoyado debajo</text>
+</svg>
+```
+
+Sobre esta desaceleración automática, cinco reglas geométricas y térmicas determinan hasta qué ángulo extremo puedes imprimir sin soportes: primero, **reducir la altura de capa** (por ejemplo de `0.28 mm` a `0.12 mm` o mediante altura de capa variable), porque a un mismo ángulo de `60°` una capa gruesa desplaza lateralmente casi todo el ancho del hilo hacia el vacío mientras una capa fina avanza un escalón diminuto dejando la mayor parte del cordón apoyada sobre la capa anterior; segundo, exigir el **orden de paredes `Inner/Outer`** para que el hilo exterior tenga una pared interior recién puesta al lado donde anclarse; tercero, **ensanchar ligeramente la pared exterior** (`Outer wall line width` de `0.42 mm` a `0.48 mm` con boquilla de `0.40 mm`), aumentando la base de contacto con el estrato inferior; cuarto, **bajar ligeramente la temperatura de boquilla (`-5 °C`)** en piezas críticas de PLA cuando imprimimos lento los voladizos, reduciendo la carga térmica que debe disipar el ventilador; y quinto, en piezas puramente funcionales cuyo `.STL` no puedes editar en CAD, utilizar la herramienta **Hacer imprimibles los voladizos** (*Make overhangs printable*), que convierte automáticamente las pendientes imposibles en chaflanes geométricos estables a costa de alterar ligeramente la forma original del modelo.
+
+| Escalón en Bambu Studio (% sin apoyo) | Ángulo Aproximado | Velocidad Recomendada (PLA) | Comportamiento Físico del Laminador |
+| :--- | :--- | :--- | :--- |
+| **10 % – 25 %** | 30° – 45° | 60 – 80 mm/s | Inclinación suave; mantiene buena velocidad sin pérdida de brillo |
+| **25 % – 50 %** | 45° – 55° | 35 – 45 mm/s | Zona de transición; empieza a dar margen al ventilador para fijar el borde |
+| **50 % – 75 %** | 55° – 65° | 20 – 25 mm/s | Voladizo exigente (azul oscuro en *Tipo de línea*); requiere aire máximo |
+| **75 % – 100 %** | 65° – 80° | 10 – 15 mm/s | Límite extremo sin soportes; exige altura de capa fina (`0.12–0.16 mm`) |
+
+### 3. Configuración en Bambu Studio
+
+Para configurar puentes limpios acudimos a cuatro rutas exactas: el flujo del vano en `Proceso → Calidad → Puente → Flujo de puente` (*Bridge flow*), su velocidad en `Proceso → Velocidad → Puente` (*Bridge speed*), el selector estructural `Thick bridges` en `Calidad → Avanzado` (desactivado para estética inferior lisa; activado en vanos internos o funcionales de gran luz), y la dirección manual en `Proceso → Resistencia → Dirección de puente` (*Bridge direction*, manteniendo `0° Auto` salvo cuando la Vista Previa muestre trazos diagonales o longitudinales largos en vez de cruzar por la anchura mínima). Todo ello va respaldado en `Filamento → Refrigeración` por la activación de **`Force cooling for overhangs and bridges`**.
+
+Para los voladizos verificamos en `Proceso → Calidad → Paredes y superficies` que **`Detect overhang walls`** está activado y `Orden de paredes` fijado en **`Inner/Outer`**; en `Proceso → Velocidad → Slow down for overhangs` revisamos las cuatro velocidades escalonadas por porcentaje sin apoyo (recordando que en cabinas cerradas imprimiendo PLA, PETG o TPU abrir la puerta o tapa superior mejora notablemente los voladizos al entrar aire más fresco en la cámara).
+
+En **PLA y PLA+**, que tolera los puentes más largos y voladizos hasta `65–70°` con buena ventilación, fijamos `Bridge flow = 0.85 – 0.95` (`0.88` ideal), `Bridge speed = 35 – 50 mm/s` (`40 mm/s` óptimo), ventilador forzado en puentes y voladizos al **`100 %`** (apoyado por un `20
